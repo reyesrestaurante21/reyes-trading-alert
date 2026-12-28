@@ -1,5 +1,11 @@
 name: REYES - Wyckoff native M30 backtest
 on:
+  push:
+    paths:
+      - "momentum_pullback_m30.py"
+      - ".github/workflows/wyckoff-m30.yml"
+      - "wyckoff_m30.py"
+      - "fetch_m30.py"
   workflow_dispatch:
     inputs:
       source:
