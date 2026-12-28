@@ -2,8 +2,14 @@ name: REYES - Wyckoff native M30 backtest
 on:
   workflow_dispatch:
     inputs:
+      source:
+        description: "Fetch fresh native M30 data from Twelve Data, or use CSV already in repo"
+        type: choice
+        options: [twelve_data, repository_csv]
+        required: true
+        default: twelve_data
       csv_path:
-        description: "CSV with native EUR/USD M30 candles (not M1)"
+        description: "Used only when source is repository_csv"
         required: true
         default: "data/EURUSD_M30.csv"
 permissions:
@@ -18,8 +24,22 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Fetch native EUR/USD M30 candles
+        if: inputs.source == 'twelve_data'
+        env:
+          TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+        run: python fetch_m30.py --output data/EURUSD_M30.csv --outputsize 5000
+      - name: Select input CSV
+        id: input
+        shell: bash
+        run: |
+          if [ "${{ inputs.source }}" = "twelve_data" ]; then
+            echo "path=data/EURUSD_M30.csv" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=${{ inputs.csv_path }}" >> "$GITHUB_OUTPUT"
+          fi
       - name: Run Wyckoff M30 backtest (native M30 only)
-        run: python wyckoff_m30.py "${{ inputs.csv_path }}" --out-dir reports
+        run: python wyckoff_m30.py "${{ steps.input.outputs.path }}" --out-dir reports
       - name: Upload report
         uses: actions/upload-artifact@v4
         with:
