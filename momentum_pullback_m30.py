@@ -28,21 +28,18 @@ def indicators(d):
     x["atr14"]=tr.ewm(alpha=1/14,adjust=False,min_periods=14).mean()
     rng=(x.high-x.low).replace(0,float("nan"))
     x["close_pos"]=(x.close-x.low)/rng
-    # Build H1 bars only from complete, contiguous pairs of native M30 candles.
-    z=x.set_index("time")
-    h=z.resample("1h",origin="start_day",label="right",closed="right").agg(
-      open=("open","first"),high=("high","max"),low=("low","min"),close=("close","last"),count=("close","count"))
-    # A right-closed bin ending on the hour includes :00 but not :30 of that hour;
-    # shift labels by 30m to group :00 and :30 candles into their true H1 interval.
-    h=z.resample("1h",origin="start_day",offset="30min",label="right",closed="right").agg(
+    # Group M30 bars by their UTC hour. An H1 close is available at hour+1,
+    # after both the :00 and :30 candles have completed.
+    x["hour_bucket"]=x.time.dt.floor("1h")
+    h=x.groupby("hour_bucket",sort=True).agg(
       open=("open","first"),high=("high","max"),low=("low","min"),close=("close","last"),count=("close","count"))
     h=h[h["count"]==2].copy()
     h["ema20"]=h.close.ewm(span=20,adjust=False,min_periods=20).mean()
     h["ema50"]=h.close.ewm(span=50,adjust=False,min_periods=50).mean()
     h["bull"]=(h.close>h.ema20)&(h.ema20>h.ema50)&(h.ema20>h.ema20.shift(2))
     h["bear"]=(h.close<h.ema20)&(h.ema20<h.ema50)&(h.ema20<h.ema20.shift(2))
-    # Each H1 value becomes available only at its right-edge timestamp.
-    h=h[["bull","bear"]].reset_index().rename(columns={"time":"h1_close_time"})
+    h=h[["bull","bear"]].reset_index().rename(columns={"hour_bucket":"h1_bucket"})
+    h["h1_close_time"]=h.h1_bucket+pd.Timedelta(hours=1)
     x["m30_close_time"]=x.time+pd.Timedelta(minutes=30)
     x=pd.merge_asof(x.sort_values("m30_close_time"),h.sort_values("h1_close_time"),
                     left_on="m30_close_time",right_on="h1_close_time",direction="backward")
