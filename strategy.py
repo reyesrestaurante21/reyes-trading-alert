@@ -87,10 +87,7 @@ def make_trades(df: pd.DataFrame) -> pd.DataFrame:
             "ema20": float(df.at[i, "ema20"]),
             "ema200": float(df.at[i, "ema200"]),
         })
-    return pd.DataFrame(rows)
-
-
-def summarize(trades: pd.DataFrame) -> dict:
+    return pd.DataFrame(rows, columns=[\n        "signal_time_utc", "side", "entry_time_utc", "entry_open",\n        "expiry_close", "outcome", "rsi14", "ema20", "ema200",\n    ])\n\n\ndef summarize(trades: pd.DataFrame) -> dict:
     n = len(trades)
     wins = int((trades["outcome"] == "WIN").sum()) if n else 0
     losses = n - wins
