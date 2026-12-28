@@ -22,7 +22,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Run chronological backtest
-        run: python backtest.py "${{ inputs.csv_path }}" --out-dir reports
+        run: python strategy.py "${{ inputs.csv_path }}" --out-dir reports
       - name: Upload backtest report
         uses: actions/upload-artifact@v4
         with:
