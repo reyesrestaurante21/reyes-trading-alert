@@ -17,6 +17,8 @@ def load_native_m30(path: str) -> pd.DataFrame:
     if "volume" in d.columns: d["volume"]=pd.to_numeric(d["volume"],errors="coerce")
     d=d.dropna(subset=["time","open","high","low","close"]).sort_values("time").drop_duplicates("time").reset_index(drop=True)
     if d.empty: raise ValueError("No valid candles")
+    if not ((d.time.dt.minute.isin([0,30])) & (d.time.dt.second==0)).all():
+        raise ValueError("Timestamps must be aligned to native 30-minute boundaries (HH:00 or HH:30 UTC)")
     gaps=d.time.diff().dropna().dt.total_seconds()
     if not gaps.empty and (gaps % 1800 != 0).any(): raise ValueError("Input timestamps are not aligned to 30-minute candle intervals")
     # Do not resample, aggregate, or synthesize M30 bars. Caller must supply native M30 data.
