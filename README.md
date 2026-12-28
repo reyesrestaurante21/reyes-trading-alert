@@ -41,3 +41,19 @@ Never commit or share the Telegram token.
 - Forex volume may be tick volume rather than centralized traded volume.
 - Live Telegram signal dispatch is not enabled until a real M30 data feed, reliable scheduler/runtime, and duplicate-signal protection are implemented and tested.
 - No broker connection or automatic order placement is implemented.
+
+## Wyckoff M30 confirmation comparison
+The current backtest compares three variants on the exact same native M30 candles and chronological 70/30 split:
+1. `wyckoff_only`: original Spring / Upthrust / SOS / SOW event model.
+2. `wyckoff_plus_trend_structure`: Wyckoff event plus a causal trend/structure proxy (close vs EMA20, EMA20 vs EMA50, and EMA20 slope over 3 bars).
+3. `wyckoff_plus_trend_structure_plus_rsi`: variant 2 plus RSI(14) confirmation (RSI >= 50 for CALL; <= 50 for PUT).
+
+Run **REYES - Wyckoff native M30 backtest** manually from GitHub Actions. The artifact now includes:
+- `wyckoff_m30_comparison.json`: train, holdout and total results for all three variants.
+- `wyckoff_only_trades.csv`
+- `wyckoff_plus_trend_structure_trades.csv`
+- `wyckoff_plus_trend_structure_plus_rsi_trades.csv`
+- `wyckoff_m30_candles_annotated.csv`
+
+Decision rule: compare primarily the holdout results, not the training results. Check trade count and loss streak as well as win rate. With an 80% payout, the theoretical break-even win rate is 55.56% before costs; historical OHLC wins do not guarantee a profitable live result. No variant is automatically promoted to live alerts.
+
