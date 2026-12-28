@@ -2,50 +2,42 @@
 
 Independent project; it does not modify REYES SPORTS.
 
-## Current status
-- Telegram delivery test: configured through GitHub Actions secrets.
-- Backtest engine: EMA200 + EMA20 + RSI14 cross of 50.
-- Live market feed and real-time signal dispatch: NOT enabled yet.
-- No broker connection and no automatic order placement.
+## Current research configuration
+- Market: EUR/USD (non-OTC feed only; broker quote differences must be checked).
+- Strategy under evaluation: Wyckoff event model.
+- Timeframe: native provider-supplied M30 candles.
+- Entry simulation: next M30 candle open; expiry at that candle close (30 minutes).
+- Live alerts and broker execution: NOT enabled.
 
-## Strategy rules
-- CALL: candle closes above EMA200 and EMA20, and RSI(14) crosses upward through 50.
-- PUT: candle closes below EMA200 and EMA20, and RSI(14) crosses downward through 50.
-- Signal is confirmed at candle close.
-- Entry is the next one-minute candle open; expiry is that candle close.
-- Missing/non-consecutive one-minute candles are excluded.
+## Wyckoff M30 research
+Run `python wyckoff_m30.py data/EURUSD_M30.csv --out-dir reports`.
 
-## Run a historical backtest
-Put the CSV in the repository at `data/EURUSD_1M.csv`. Required headers:
-`time,open,high,low,close`.
+Required CSV columns: `time,open,high,low,close`; optional `volume`.
+The input must already contain actual 30-minute candles from the data provider. The script rejects irregular timestamps and NEVER resamples one-minute candles.
 
-On a computer or GitHub Actions runner:
-```bash
-pip install -r requirements.txt
-python backtest.py data/EURUSD_1M.csv --out-dir reports
-```
-Outputs:
-- `reports/backtest.json`: 70% chronological train / 30% holdout metrics.
-- `reports/trades.csv`: every qualifying historical trade and outcome.
+Mechanical event approximations:
+- Spring: sweeps below the prior 20-candle support and closes back above it.
+- Upthrust: sweeps above the prior 20-candle resistance and closes back below it.
+- SOS: closes above prior 20-candle resistance with expanded candle spread.
+- SOW: closes below prior 20-candle support with expanded candle spread.
+- If provider volume is present, relative-volume filters are applied. If absent, the report explicitly says volume is unavailable.
 
-## GitHub secrets
+These rules are an initial systematic approximation of Wyckoff, not a substitute for full contextual chart reading. Results must be validated on a sufficiently large, separate historical sample before considering alerts.
+
+## GitHub Actions
+Run **REYES - Wyckoff native M30 backtest** manually. Put a native M30 CSV at `data/EURUSD_M30.csv` or supply another repository path.
+
+## Telegram secrets
 Already configured:
 - `TELEGRAM_TOKEN`
 - `TELEGRAM_CHAT_ID`
 
 Never commit or share the Telegram token.
 
-## Important limitation before live alerts
-GitHub Actions scheduled workflows are not a reliable one-minute execution clock (scheduled runs can be delayed and are not guaranteed to run every minute). A one-minute binary-options expiry requires a low-latency, continuously running candle feed. Before enabling live alerts, choose and configure a market-data provider/API key and a runtime that can process every closed one-minute candle. Alerts will be research signals only; no guaranteed win rate is claimed.
-
-
-## M30 strategy (new research baseline)
-- Script: `strategy_30m.py`
-- Input: one-minute OHLC CSV; only complete, uninterrupted 30-minute candles are aggregated.
-- CALL/PUT conditions: EMA200 trend + EMA20 filter + RSI14 cross of 50.
-- Signal is evaluated only after an M30 candle closes.
-- Historical test entry: next M30 candle open; expiry: its close (30 minutes).
-- Run manually in GitHub Actions: **REYES - M30 historical backtest**.
-- Baseline report: `reports/baseline_ema200_ema20_rsi14_m30.md`.
-
-The current M30 holdout win rate is 42.11% (19 trades). This is not strong enough for live-money use. Live Telegram M30 alerts remain disabled until a real-time EUR/USD feed and reliable runtime are configured. GitHub scheduled jobs can be delayed; do not treat them as exact candle-close execution.
+## Safety and limitations
+- The existing EMA/RSI scripts are retained for historical comparison only; they are not the active strategy specification.
+- No signal should be called guaranteed or described as 80% effective without statistically sound out-of-sample evidence.
+- Historical OHLC simulation does not model payout, spread, slippage, latency, execution rejection, or feed differences.
+- Forex volume may be tick volume rather than centralized traded volume.
+- Live Telegram signal dispatch is not enabled until a real M30 data feed, reliable scheduler/runtime, and duplicate-signal protection are implemented and tested.
+- No broker connection or automatic order placement is implemented.
