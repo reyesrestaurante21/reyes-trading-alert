@@ -1,0 +1,30 @@
+name: REYES - M30 historical backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      csv_path:
+        description: "Path to EURUSD one-minute OHLC CSV"
+        required: true
+        default: "data/EURUSD_1M.csv"
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Resample to M30 and run chronological backtest
+        run: python strategy_30m.py "${{ inputs.csv_path }}" --out-dir reports
+      - name: Upload M30 report
+        uses: actions/upload-artifact@v4
+        with:
+          name: reyes-trading-m30-backtest
+          path: reports/
