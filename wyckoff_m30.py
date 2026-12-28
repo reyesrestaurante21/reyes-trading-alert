@@ -113,6 +113,7 @@ def main():
       "wyckoff_plus_trend_structure":"signal_structure",
       "wyckoff_plus_trend_structure_plus_rsi":"signal_structure_rsi"
     }
+    out=Path(a.out_dir); out.mkdir(parents=True,exist_ok=True)
     results={}; trade_frames={}
     for name,col in variants.items():
         t=build_trades(candles,col); trade_frames[name]=t
@@ -134,7 +135,6 @@ def main():
         "Forex volume may be tick volume and provider-dependent.","OHLC next-bar simulation omits payout, spread, slippage, latency, execution rejection and feed differences.",
         "Variants must be judged on holdout, not on training results; more filters can reduce trade count without improving expectancy.",
         "No live alerts or broker orders are sent by this script."]}
-    out=Path(a.out_dir); out.mkdir(parents=True,exist_ok=True)
     candles.to_csv(out/"wyckoff_m30_candles_annotated.csv",index=False)
     (out/"wyckoff_m30_comparison.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps(report,indent=2))
