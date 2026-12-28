@@ -88,11 +88,36 @@ def build_trades(x, signal_col):
           "outcome":"WIN" if win else "LOSS","volume_status":x.at[i,"volume_status"]})
     return pd.DataFrame(rows,columns=["signal_time_utc","event","side","entry_time_utc","entry_open","expiry_close","outcome","volume_status"])
 
+def apply_martingale(t, base_units=1.0, multiplier=2.0, max_steps=3):
+    """Annotate sequential strategy trades with a capped 2x progression.
+    The next available strategy signal uses the next level after a loss.
+    A win resets to base; after max_steps escalations, the next trade resets
+    to base to cap exposure. This models stake sizing only, not broker payout.
+    """
+    out=t.copy()
+    levels=[]; stakes=[]; level=0
+    for outcome in out.get("outcome", []):
+        levels.append(level)
+        stakes.append(base_units*(multiplier**level))
+        if outcome=="WIN":
+            level=0
+        elif level < max_steps:
+            level += 1
+        else:
+            level=0
+    out["martingale_level"]=levels
+    out["stake_units"]=stakes
+    return out
+
 def stats(t):
     n=len(t); w=int((t.outcome=="WIN").sum()) if n else 0; streak=mx=0
     for z in (t.outcome if n else []):
         streak=streak+1 if z=="LOSS" else 0; mx=max(mx,streak)
-    return {"trades":n,"wins":w,"losses":n-w,"win_rate_pct":round(100*w/n,2) if n else None,"max_consecutive_losses":mx}
+    return {"trades":n,"wins":w,"losses":n-w,"win_rate_pct":round(100*w/n,2) if n else None,
+      "max_consecutive_losses":mx,
+      "martingale_total_stake_units":round(float(t.stake_units.sum()),4) if n and "stake_units" in t else 0,
+      "martingale_max_stake_units":round(float(t.stake_units.max()),4) if n and "stake_units" in t else 0,
+      "martingale_max_level":int(t.martingale_level.max()) if n and "martingale_level" in t else 0}
 
 def split_stats(trades, split):
     if len(trades):
@@ -105,7 +130,12 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("csv",help="CSV with native 30-minute OHLC candles; no M1 conversion")
     p.add_argument("--out-dir",default="reports")
+    p.add_argument("--martingale-base",type=float,default=1.0,help="Base stake in abstract units")
+    p.add_argument("--martingale-multiplier",type=float,default=2.0,help="Stake multiplier after each loss")
+    p.add_argument("--martingale-max-steps",type=int,default=3,help="Maximum escalation levels; 3 means 1x, 2x, 4x, 8x")
     a=p.parse_args()
+    if a.martingale_base<=0 or a.martingale_multiplier<=1 or a.martingale_max_steps<0:
+        p.error("Martingale base must be > 0, multiplier > 1, and max steps >= 0")
     candles=analyze(load_native_m30(a.csv))
     split=candles.iloc[int(len(candles)*.70)].time if len(candles)>1 else candles.iloc[0].time
     variants={
@@ -116,7 +146,8 @@ def main():
     out=Path(a.out_dir); out.mkdir(parents=True,exist_ok=True)
     results={}; trade_frames={}
     for name,col in variants.items():
-        t=build_trades(candles,col); trade_frames[name]=t
+        t=apply_martingale(build_trades(candles,col),a.martingale_base,a.martingale_multiplier,a.martingale_max_steps)
+        trade_frames[name]=t
         results[name]=split_stats(t,split)
         t.to_csv(Path(a.out_dir)/f"{name}_trades.csv",index=False)
     report={"strategy_comparison":results,"timeframe":"native provider-supplied M30",
@@ -130,6 +161,10 @@ def main():
       },
       "rsi_note":"RSI is a confirmation filter, not an independent entry trigger. RSI and EMA values use only current/past candles.",
       "volume":"Relative-volume filter is applied only if provider supplies a usable volume column; otherwise volume is explicitly unavailable.",
+      "martingale":{"enabled":True,"base_units":a.martingale_base,"multiplier":a.martingale_multiplier,
+        "max_escalation_steps":a.martingale_max_steps,"sequence_units":[round(a.martingale_base*(a.martingale_multiplier**i),4) for i in range(a.martingale_max_steps+1)],
+        "rule":"Each next available strategy signal increases stake after a loss; a win resets to base. After the configured maximum escalation level is lost, the following signal resets to base.",
+        "limitation":"Stake progression only: broker payout is unknown/not modeled, so recovery or profitability is not claimed. Win rate and signal logic are unchanged."},
       "candles":len(candles),"start_utc":candles.iloc[0].time.isoformat(),"end_utc":candles.iloc[-1].time.isoformat(),
       "limitations":["Wyckoff events and trend structure are mechanical approximations, not full discretionary chart reading.",
         "Forex volume may be tick volume and provider-dependent.","OHLC next-bar simulation omits payout, spread, slippage, latency, execution rejection and feed differences.",
