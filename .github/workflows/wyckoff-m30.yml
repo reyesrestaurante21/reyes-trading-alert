@@ -31,7 +31,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Fetch native EUR/USD M30 candles
-        if: inputs.source == 'twelve_data'
+        if: github.event_name == 'push' || inputs.source == 'twelve_data'
         env:
           TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
         run: python fetch_m30.py --output data/EURUSD_M30.csv --outputsize 5000
@@ -39,7 +39,7 @@ jobs:
         id: input
         shell: bash
         run: |
-          if [ "${{ inputs.source }}" = "twelve_data" ]; then
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.source }}" = "twelve_data" ]; then
             echo "path=data/EURUSD_M30.csv" >> "$GITHUB_OUTPUT"
           else
             echo "path=${{ inputs.csv_path }}" >> "$GITHUB_OUTPUT"
