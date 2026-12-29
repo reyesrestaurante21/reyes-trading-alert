@@ -1,6 +1,10 @@
 name: REYES ADX PRO - EURUSD M5 Telegram alerts
 
 on:
+  push:
+    paths:
+      - "adx_rsi_live.py"
+      - ".github/workflows/adx-rsi-alert.yml"
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
