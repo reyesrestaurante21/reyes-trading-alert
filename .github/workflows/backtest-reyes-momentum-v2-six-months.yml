@@ -1,0 +1,32 @@
+name: REYES MOMENTUM 2.0 - six month backtest
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "backtest_reyes_momentum_v2.py"
+      - "reyes_momentum_v2.py"
+      - ".github/workflows/backtest-reyes-momentum-v2-six-months.yml"
+permissions:
+  contents: read
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download EURUSD M1 BID candles (UTC)
+        run: npx --yes dukascopy-node@1.52.0 -i eurusd -from 2026-06-30 -to 2026-12-30 -t m1 -f csv
+      - run: pip install pandas==2.2.3
+      - name: Run REYES MOMENTUM 2.0 backtest
+        run: python backtest_reyes_momentum_v2.py --csv download/eurusd-m1-bid-2026-06-30-2026-12-30.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reyes-momentum-v2-six-months
+          path: momentum-v2-results/
+          if-no-files-found: error
