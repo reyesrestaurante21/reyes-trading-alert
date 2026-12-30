@@ -33,7 +33,7 @@ def fetch_data() -> pd.DataFrame:
         df[c] = pd.to_numeric(df[c], errors="coerce")
     df["time"] = pd.to_datetime(df["time"], utc=True, errors="coerce")
     df = df.dropna(subset=["time","open","high","low","close"])
-    return df.sort_values("time").drop_duplicates("time").set_index("time")
+    df = df.sort_values("time").drop_duplicates("time").set_index("time")\n    # Exclude the currently forming M1 candle from every timeframe comparison.\n    completed_before = pd.Timestamp.now(tz="UTC").floor("min")\n    return df[df.index < completed_before]
 
 def aggregate(df: pd.DataFrame, minutes: int) -> pd.DataFrame:
     if minutes == 1:
