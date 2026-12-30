@@ -1,6 +1,11 @@
 name: REYES MOMENTUM M1 - six month backtest
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "backtest_reyes_momentum_m1.py"
+      - "reyes_momentum_m1.py"
+      - ".github/workflows/backtest-reyes-momentum-m1-six-months.yml"
 permissions:
   contents: read
 jobs:
