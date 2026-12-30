@@ -13,8 +13,8 @@ INTERVAL = "1min"
 API_URL = "https://api.twelvedata.com/time_series"
 RUN_SECONDS = 60 * 60
 POLL_SECONDS = 60
-PERIOD = 14
-ADX_MIN = 25.0
+PERIOD = 10
+ADX_MIN = 20.0
 
 
 def get_candles() -> pd.DataFrame:
@@ -135,7 +135,7 @@ def main() -> None:
                         f"ADX(14): {m['adx']:.2f} (>25)\n"
                         f"+DI(14): {m['plus_di']:.2f} | -DI(14): {m['minus_di']:.2f}\n"
                         f"RSI(14): {m['rsi']:.2f}\nCierre: {m['close']:.5f}\n"
-                        "Reglas: cruce DI + ADX>25 + vela del mismo sentido + RSI sobre/bajo 50.\n"
+                        "Reglas: cruce DI + ADX>20 + vela del mismo sentido + RSI sobre/bajo 50.\n"
                         "Referencia: entrada en la siguiente vela; expiración 1 minuto.\n"
                         "M1 es una adaptación experimental: el mejor resultado histórico fue en M5. "
                         "No garantiza resultados ni ejecuta operaciones."
