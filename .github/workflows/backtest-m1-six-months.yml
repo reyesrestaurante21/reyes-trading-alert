@@ -1,0 +1,35 @@
+name: REYES M1 backtest - six months
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download six months of EURUSD M1 BID candles (UTC)
+        run: npx --yes dukascopy-node@1.52.0 -i eurusd -from 2026-06-30 -to 2026-12-30 -t m1 -f csv
+      - name: Install backtest dependencies
+        run: pip install pandas==2.2.3
+      - name: Run unchanged REYES M1 rules
+        run: python backtest_m1_six_months.py --csv download/eurusd-m1-bid-2026-06-30-2026-12-30.csv
+      - name: Upload report and trade-by-trade CSV
+        uses: actions/upload-artifact@v4
+        with:
+          name: reyes-m1-backtest-six-months
+          path: backtest-results/
+          if-no-files-found: error
