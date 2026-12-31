@@ -87,8 +87,8 @@ def main() -> None:
             side, candle_id = signal_from_last_three(candles)
             if candle_id != last_checked_candle:
                 last_checked_candle = candle_id
-                third_candle_time = pd.Timestamp(candle_id)
-                local = third_candle_time.tz_convert("America/Guayaquil").strftime("%Y-%m-%d %H:%M:%S")
+                third_candle_close_time = pd.Timestamp(candle_id) + pd.Timedelta(minutes=1)
+                local = third_candle_close_time.tz_convert("America/Guayaquil").strftime("%Y-%m-%d %H:%M:%S")
                 if side and candle_id != last_alerted_candle:
                     direction = "3 velas verdes consecutivas" if side == "CALL" else "3 velas rojas consecutivas"
                     message = (
